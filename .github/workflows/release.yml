@@ -62,6 +62,7 @@ jobs:
       version: ${{ steps.strip.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Keeps the credentials: the last step pushes the release commit and tag.
         with:
           fetch-depth: 0
       - name: Compute next version and render release notes
@@ -106,6 +107,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.version.outputs.tag }}
           # Full history so git describe resolves the exact tag
           fetch-depth: 0
@@ -235,6 +237,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.version.outputs.tag }}
       # No QEMU: Dockerfile.release only copies prebuilt binaries, so
       # nothing is executed for the foreign platform.
