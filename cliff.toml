@@ -1,43 +1,49 @@
-# git-cliff configuration for automated release notes and version bumps.
-# https://git-cliff.org/docs/configuration
+# git-cliff configuration (https://git-cliff.org) for the release notes.
+# The same file works in every repository: the compare link reads the
+# repository from GITHUB_REPOSITORY, which GitHub Actions always sets. For a
+# local preview, run: GITHUB_REPOSITORY=OWNER/REPO git-cliff --latest
+#
+# Commits are expected to follow Conventional Commits (feat:, fix:, docs:,
+# refactor:, perf:, test:, chore:, ci:, build:). Anything else lands in the
+# "Other" group rather than being dropped.
 
 [changelog]
+header = "## Changes\n"
 body = """
-{% if version %}\
-## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}
-{% else %}\
-## [Unreleased]
-{% endif %}\
 {% for group, commits in commits | group_by(attribute="group") %}
-### {{ group }}
-{% for commit in commits %}
-- {{ commit.message | split(pat="\n") | first | trim | upper_first }}\
+### {{ group | striptags | trim | upper_first }}
+{% for commit in commits %}\
+- {% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message | split(pat="\n") | first | upper_first }} ({{ commit.id | truncate(length=7, end="") }})
+{% endfor %}\
 {% endfor %}
-{% endfor %}
+{% if previous.version %}\
+**Full Changelog**: https://github.com/{{ get_env(name="GITHUB_REPOSITORY", default="OWNER/REPO") }}/compare/{{ previous.version }}...{{ version }}
+{% endif %}\
 """
 trim = true
 
 [git]
 conventional_commits = true
+# Keep non-conforming commits (they fall through to the "Other" parser below)
+# instead of silently dropping them.
 filter_unconventional = false
-# Only stable semver tags are release baselines; prerelease and test
-# tags (e.g. v0.4.0-test5) are not considered.
+protect_breaking_commits = true
+filter_commits = false
+# Anchored: only stable tags are release baselines for --bump, so prerelease
+# and test tags (e.g. v0.4.0-test5) are ignored.
 tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
-sort_commits = "oldest"
+sort_commits = "newest"
 commit_parsers = [
-  { message = "^Merge (pull request|branch|remote)", skip = true },
-  { message = "^feat", group = "Features" },
-  { message = "^fix", group = "Bug Fixes" },
-  { message = "^perf", group = "Performance" },
-  { message = "^refactor", group = "Refactoring" },
-  { message = "^docs", group = "Documentation" },
-  { message = "^test", group = "Testing" },
-  { message = "^(ci|build)", group = "CI" },
+  { message = "^Release v", skip = true },
+  # The commit the release workflow makes for the Helm chart version bump.
   { message = "^chore\\(release\\)", skip = true },
-  { message = "^chore", group = "Miscellaneous" },
-  { message = ".*", group = "Other" },
+  { message = "^Merge ", skip = true },
+  { message = "^feat", group = "<!-- 0 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
+  { message = "^perf", group = "<!-- 2 -->Performance" },
+  { message = "^refactor", group = "<!-- 3 -->Refactoring" },
+  { message = "^docs", group = "<!-- 4 -->Documentation" },
+  { message = "^test", group = "<!-- 5 -->Testing" },
+  { message = "^(build|ci|chore)", group = "<!-- 6 -->Miscellaneous" },
+  { message = ".*", group = "<!-- 7 -->Other" },
 ]
-
-[bump]
-features_always_bump_minor = true
-breaking_always_bump_major = true
