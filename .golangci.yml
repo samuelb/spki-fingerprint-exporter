@@ -1,13 +1,34 @@
 version: "2"
 
 linters:
-  # Default linters (errcheck, govet, ineffassign, staticcheck, unused)
-  # plus a few extras.
   enable:
     - gosec
+    - govet
+    - errcheck
+    - staticcheck
+    - unused
+    - ineffassign
+    - bidichk
+    - bodyclose
+    - contextcheck
+    - durationcheck
+    - gocritic
     - misspell
+    # noctx is left out: it flags 18 calls, 17 of them in tests
+    # (httptest.NewRequest, net.Listen, http.Get) where a context adds nothing.
+    - prealloc
+    - reassign
     - revive
+    - sqlclosecheck
+    - tparallel
+    - unconvert
+    - wastedassign
+  settings:
+    gosec:
+      excludes:
+        - G104
 
 formatters:
   enable:
     - gofmt
+    - goimports
