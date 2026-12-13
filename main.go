@@ -284,14 +284,14 @@ func probeHandler(config Config, metrics *probeMetrics) http.HandlerFunc {
 			return
 		}
 
-		result := func() probeResult {
+		result := func(ctx context.Context) probeResult {
 			// Deferred so that a panicking probe does not leak its slot.
 			defer func() {
 				<-probeSlots
 				metrics.active.Dec()
 			}()
-			return runProbe(r.Context(), target, timeout)
-		}()
+			return runProbe(ctx, target, timeout)
+		}(r.Context())
 		outcome := "failure"
 		if result.success {
 			outcome = "success"
@@ -483,7 +483,8 @@ func serve(ctx context.Context, server *http.Server, listener net.Listener, webC
 		return err
 	case <-ctx.Done():
 		slog.Info("Shutting down")
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		// ctx is already cancelled here; keep its values but not its cancellation.
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
 		if err := server.Shutdown(shutdownCtx); err != nil {
 			return fmt.Errorf("graceful shutdown failed: %w", err)
@@ -515,9 +516,9 @@ func main() {
 
 	slog.Info("Starting server", "version", Version, "address", config.ListenAddress)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	if err := run(ctx, config); err != nil {
+	err = run(ctx, config)
+	stop()
+	if err != nil {
 		slog.Error("Server failed", "error", err)
 		os.Exit(1)
 	}
