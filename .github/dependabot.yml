@@ -1,33 +1,70 @@
-# Minor/patch bumps are grouped into a single weekly PR per ecosystem to keep
-# the noise down; majors stay separate since they need a closer look.
+# Configure Dependabot here, not in the repository settings. This file also
+# decides how security updates are grouped: the repository's "Grouped
+# security updates" setting only affects ecosystems this file doesn't list.
+#
+# Version updates run weekly. Minor and patch bumps come as one PR per
+# ecosystem. Majors come one PR each, since they need a closer look. They wait
+# a week after a release (`cooldown`), since a compromised release is usually
+# caught and pulled within days.
+#
+# Security updates skip the cooldown. Patch-level fixes come as one PR per
+# ecosystem. Minor and major fixes come one PR each.
+#
+# The commit prefixes are Conventional Commits (`build` for the code's
+# dependencies and the Docker base images, `ci` for actions), so git-cliff
+# files them under Miscellaneous.
 version: 2
 updates:
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "build"
+      include: "scope"
     assignees:
       - "samuelb"
     groups:
       gomod-minor-patch:
         update-types: ["minor", "patch"]
+      gomod-security-patch:
+        applies-to: security-updates
+        update-types: ["patch"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci"
+      include: "scope"
     assignees:
       - "samuelb"
     groups:
       actions-minor-patch:
         update-types: ["minor", "patch"]
+      actions-security-patch:
+        applies-to: security-updates
+        update-types: ["patch"]
 
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "build"
+      include: "scope"
     assignees:
       - "samuelb"
     groups:
       docker-minor-patch:
         update-types: ["minor", "patch"]
+      docker-security-patch:
+        applies-to: security-updates
+        update-types: ["patch"]
